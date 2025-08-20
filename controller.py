@@ -124,7 +124,7 @@ class SimpleMonitor13(SimpleSwitch13):
             f for f in body
             if f.priority == 1 and 'ipv4_src' in f.match and 'ipv4_dst' in f.match
         ]
-
+        # print(f"[INFO] Collected {len(ipv4_flows)} IPv4 flows from switch {dp.id}")
         # 2. Compute packets/sec and sort descending
         def pkt_per_sec(stat):
             dur_sec = max(stat.duration_sec, 1)
@@ -194,85 +194,6 @@ class SimpleMonitor13(SimpleSwitch13):
 
             self.pred_buffer.append(row)
             self.flow_map[flow_id] = (dp, self._extract_match_dict(stat.match))
-
-        # # Called when a switch replies with flow statistics.
-        # # We'll append rows to in-memory buffer and map flow_id->(datapath, match_dict)
-        # timestamp = datetime.now().timestamp()
-        # dp = ev.msg.datapath
-        # body = ev.msg.body
-        # # print(f"[INFO] Received {len(body)} flow stats from switch {dp.id} at {timestamp}")
-
-        # for stat in [f for f in body if f.priority == 1]:
-        #     # require IPv4 flows
-        #     if 'ipv4_src' not in stat.match or 'ipv4_dst' not in stat.match:
-        #         continue
-
-        #     ip_src = stat.match['ipv4_src']
-        #     ip_dst = stat.match['ipv4_dst']
-        #     ip_proto = stat.match.get('ip_proto', 0)
-
-        #     # transport ports / icmp
-        #     if ip_proto == 1:  # ICMP
-        #         icmp_code = stat.match.get('icmpv4_code', -1)
-        #         icmp_type = stat.match.get('icmpv4_type', -1)
-        #         tp_src = 0
-        #         tp_dst = 0
-        #     else:
-        #         icmp_code = -1
-        #         icmp_type = -1
-        #         tp_src = stat.match.get('tcp_src', stat.match.get('udp_src', 0))
-        #         tp_dst = stat.match.get('tcp_dst', stat.match.get('udp_dst', 0))
-
-        #     # construct a flow id (string)
-        #     flow_id = f"{ip_src}-{tp_src}-{ip_dst}-{tp_dst}-{ip_proto}"
-
-        #     # compute rates (avoid divide-by-zero)
-        #     dur_sec = max(stat.duration_sec, 1)
-        #     dur_nsec = stat.duration_nsec if stat.duration_nsec else 0
-        #     pkt_ps = stat.packet_count / dur_sec
-        #     pkt_pns = stat.packet_count / max(dur_nsec, 1)
-        #     byte_ps = stat.byte_count / dur_sec
-        #     byte_pns = stat.byte_count / max(dur_nsec, 1)
-
-        #     # append to CSV file (and buffer)
-        #     row = [
-        #         timestamp,
-        #         dp.id,
-        #         flow_id,
-        #         ip_src,
-        #         tp_src,
-        #         ip_dst,
-        #         tp_dst,
-        #         ip_proto,
-        #         icmp_code,
-        #         icmp_type,
-        #         stat.duration_sec,
-        #         stat.duration_nsec,
-        #         stat.idle_timeout,
-        #         stat.hard_timeout,
-        #         stat.flags,
-        #         stat.packet_count,
-        #         stat.byte_count,
-        #         pkt_ps,
-        #         pkt_pns,
-        #         byte_ps,
-        #         byte_pns
-        #     ]
-
-        #     # write to file (optional, keeps persistent logs)
-        #     try:
-        #         with open(PREDICT_CSV, "a") as fh:
-        #             fh.write(",".join(map(str, row)) + "\n")
-        #     except Exception as e:
-        #         print(f"[WARN] failed to append to {PREDICT_CSV}: {e}")
-
-        #     # append to in-memory prediction buffer
-        #     self.pred_buffer.append(row)
-
-        #     # store mapping so we can delete later
-        #     # keep a copy of match fields (strip to relevant keys)
-        #     match_dict = self._extract_match_dict(stat.match)
-        #     self.flow_map[flow_id] = (dp, match_dict)
 
     def _extract_match_dict(self, match):
         """
