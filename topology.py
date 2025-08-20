@@ -1,5 +1,5 @@
 """
-Main Mininet Topology with Remote Controller
+# Main Mininet Topology with Remote Controller
 --------------------------------------------
 This topology consists of 6 switches (s1-s6), each connected to 3 hosts (total: 18 hosts).
 The switches are connected in a linear chain: s1 ↔ s2 ↔ s3 ↔ s4 ↔ s5 ↔ s6.

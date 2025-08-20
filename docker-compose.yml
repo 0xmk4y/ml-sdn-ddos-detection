@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  ddos-monitor:
+    build: .
+    container_name: ddos-monitor
+    ports:
+      - "5000:5000"    # Flask web interface
+      - "6653:6653"    # OpenFlow controller port
+      - "8080:8080"    # Ryu REST API port
+    environment:
+      - FLASK_ENV=production
+      - RYU_API_BASE=http://localhost:8080
+      - SECRET_KEY=${SECRET_KEY:-your-secret-key-change-this}
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-password}
+    volumes:
+      - ./logs:/app/logs
+      - ./data:/app/data
+      - ./datasets:/app/datasets
+      - ./ml_model:/app/ml_model
+    networks:
+      - ddos-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Add a database for storing flow data and user sessions
+  redis:
+    image: redis:7-alpine
+    container_name: ddos-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - ddos-network
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+
+networks:
+  ddos-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  redis_data:
+    driver: local
